@@ -4,8 +4,28 @@
 namespace a3 {
 bool AABB::Hit(const Ray &ray, double t_min, double t_max) const {
     // ===== STUDENT_TASK_BEGIN: assignment3_aabb_hit =====
-    // TODO: implement the handout task.
-    return false;
+    if (t_min > t_max) return false;
+
+    for (int axis = 0; axis < 3; ++axis) {
+        double low = minimum[axis];
+        double high = maximum[axis];
+        if (low > high) return false;
+
+        double origin = ray.origin[axis];
+        double direction = ray.direction[axis];
+        if (direction == 0) {
+            if (origin < low || origin > high) return false;
+            continue;
+        }
+
+        double enter = (low - origin) / direction;
+        double exit = (high - origin) / direction;
+        if (direction < 0) std::swap(enter, exit);
+        t_min = std::max(t_min, enter);
+        t_max = std::min(t_max, exit);
+        if (t_min > t_max) return false;
+    }
+    return true;
     // ===== STUDENT_TASK_END: assignment3_aabb_hit =====
 }
 
@@ -36,6 +56,7 @@ int BVH::BuildRange(std::size_t begin, std::size_t end) {
         int axis = 0;
         if (extent.y > extent[axis]) axis = 1;
         if (extent.z > extent[axis]) axis = 2;
+        // Partition at the median along the widest centroid axis.
         std::size_t middle = begin + (end - begin) / 2;
         // Median by index always makes progress, even if all centroids coincide.
         std::nth_element(
